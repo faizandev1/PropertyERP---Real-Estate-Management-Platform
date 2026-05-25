@@ -1,0 +1,34 @@
+# Build output
+bin/
+obj/
+.vs/
+.vscode/
+
+# User-specific files
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+
+# Logs
+*.log
+logs/
+
+# Environment / secrets
+.env
+appsettings.Production.json
+appsettings.Local.json
+
+# Uploaded files
+PropertyERP.Api/wwwroot/uploads/properties/*
+!PropertyERP.Api/wwwroot/uploads/properties/.gitkeep
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Rider
+.idea/
+
+# Visual Studio Code
+.history/
