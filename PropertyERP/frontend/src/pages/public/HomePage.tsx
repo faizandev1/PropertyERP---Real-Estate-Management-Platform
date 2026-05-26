@@ -297,6 +297,21 @@ function getPropertyMapPoint(property: PropertyItem): PropertyMapPoint | null {
   };
 }
 
+function getBrowserPosition(): Promise<GeolocationPosition> {
+  return new Promise((resolve, reject) => {
+    if (!navigator.geolocation) {
+      reject(new Error("Location is not supported in this browser."));
+      return;
+    }
+
+    navigator.geolocation.getCurrentPosition(resolve, reject, {
+      enableHighAccuracy: true,
+      timeout: 15000,
+      maximumAge: 60000,
+    });
+  });
+}
+
 export default function HomePage() {
   const navigate = useNavigate();
 
@@ -310,6 +325,9 @@ export default function HomePage() {
   const [showAdvanced, setShowAdvanced] = useState(false);
   const [muhallaFocused, setMuhallaFocused] = useState(false);
   const [showUserMenu, setShowUserMenu] = useState(false);
+  const [nearLocationLoading, setNearLocationLoading] = useState(false);
+  const [nearLocationActive, setNearLocationActive] = useState(false);
+  const [nearLocationText, setNearLocationText] = useState("");
 
   const [form, setForm] = useState<SearchFormState>({
     city: DEFAULT_CITY,
@@ -416,6 +434,14 @@ export default function HomePage() {
     [settings]
   );
 
+  const resultText = nearLocationActive
+    ? `${properties.length} nearby result${
+        properties.length === 1 ? "" : "s"
+      } found within 5 km`
+    : `${properties.length} result${
+        properties.length === 1 ? "" : "s"
+      } found in Rabwah`;
+
   const loadSettings = async () => {
     setSettingsLoading(true);
 
@@ -457,6 +483,11 @@ export default function HomePage() {
       [key]: value,
       city: DEFAULT_CITY,
     }));
+
+    if (nearLocationActive) {
+      setNearLocationActive(false);
+      setNearLocationText("");
+    }
   };
 
   const handleLogout = () => {
@@ -487,7 +518,56 @@ export default function HomePage() {
   const handleSearch = async (event?: FormEvent<HTMLFormElement>) => {
     event?.preventDefault();
     setMuhallaFocused(false);
+    setNearLocationActive(false);
+    setNearLocationText("");
     await loadProperties(buildSearchRequest());
+  };
+
+  const handleNearLocationSearch = async () => {
+    setMuhallaFocused(false);
+    setNearLocationLoading(true);
+
+    try {
+      const position = await getBrowserPosition();
+
+      const request = buildSearchRequest();
+
+      const nearRequest: PropertySearchRequest = {
+        ...request,
+        nearLatitude: position.coords.latitude,
+        nearLongitude: position.coords.longitude,
+        radiusKm: 5,
+        sortBy: "nearest",
+      };
+
+      await loadProperties(nearRequest);
+
+      setNearLocationActive(true);
+      setNearLocationText(
+        "Showing properties nearest to your current location within 5 km."
+      );
+
+      window.setTimeout(() => {
+        document
+          .getElementById("find-on-map")
+          ?.scrollIntoView({ behavior: "smooth", block: "start" });
+      }, 250);
+    } catch (error: any) {
+      console.log("Near location error:", error);
+
+      setNearLocationActive(false);
+      setNearLocationText("");
+
+      if (error?.code === 1) {
+        window.alert("Location permission denied. Please allow location access.");
+      } else if (error?.message) {
+        window.alert(error.message);
+      } else {
+        window.alert("Could not get your location.");
+      }
+    } finally {
+      setNearLocationLoading(false);
+    }
   };
 
   const handleReset = async () => {
@@ -505,6 +585,8 @@ export default function HomePage() {
 
     setForm(resetState);
     setMuhallaFocused(false);
+    setNearLocationActive(false);
+    setNearLocationText("");
     await loadProperties({ city: DEFAULT_CITY, sortBy: "newest" });
   };
 
@@ -746,19 +828,40 @@ export default function HomePage() {
                     Search property
                   </h2>
                   <p className="mt-1 text-sm font-medium text-slate-500">
-                    {properties.length} result
-                    {properties.length === 1 ? "" : "s"} found in Rabwah
+                    {resultText}
                   </p>
+                  {nearLocationText ? (
+                    <p className="mt-1 text-xs font-semibold text-emerald-700">
+                      {nearLocationText}
+                    </p>
+                  ) : null}
                 </div>
 
-                <button
-                  type="button"
-                  onClick={() => setShowAdvanced((current) => !current)}
-                  className="inline-flex items-center justify-center gap-2 rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm font-bold text-slate-700 shadow-sm hover:border-slate-950"
-                >
-                  <FilterIcon />
-                  {showAdvanced ? "Hide advanced" : "Advanced filters"}
-                </button>
+                <div className="flex flex-col gap-2 sm:flex-row">
+                  <button
+                    type="button"
+                    onClick={handleNearLocationSearch}
+                    disabled={nearLocationLoading}
+                    className={[
+                      "inline-flex items-center justify-center gap-2 rounded-2xl border px-4 py-3 text-sm font-bold shadow-sm disabled:cursor-not-allowed disabled:opacity-60",
+                      nearLocationActive
+                        ? "border-emerald-200 bg-emerald-50 text-emerald-800"
+                        : "border-slate-200 bg-white text-slate-700 hover:border-slate-950",
+                    ].join(" ")}
+                  >
+                    <NearIcon />
+                    {nearLocationLoading ? "Finding..." : "Near me"}
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setShowAdvanced((current) => !current)}
+                    className="inline-flex items-center justify-center gap-2 rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm font-bold text-slate-700 shadow-sm hover:border-slate-950"
+                  >
+                    <FilterIcon />
+                    {showAdvanced ? "Hide advanced" : "Advanced filters"}
+                  </button>
+                </div>
               </div>
 
               <div className="mt-5 grid gap-3 md:grid-cols-2 xl:grid-cols-[1fr_1.1fr_170px_170px_140px]">
@@ -960,14 +1063,11 @@ export default function HomePage() {
                 Results
               </p>
               <h2 className="mt-2 text-3xl font-semibold tracking-tight">
-                Live Properties
+                {nearLocationActive ? "Nearby Properties" : "Live Properties"}
               </h2>
             </div>
 
-            <p className="text-sm font-medium text-slate-500">
-              {properties.length} propert
-              {properties.length === 1 ? "y" : "ies"} found
-            </p>
+            <p className="text-sm font-medium text-slate-500">{resultText}</p>
           </div>
 
           {loading ? (
@@ -995,7 +1095,7 @@ export default function HomePage() {
                 No properties found
               </h3>
               <p className="mt-2 text-sm text-slate-500">
-                Try changing your search filters.
+                Try changing your search filters or use another area.
               </p>
             </div>
           ) : (
@@ -1021,7 +1121,9 @@ export default function HomePage() {
                 Map
               </p>
               <h2 className="mt-2 text-3xl font-semibold tracking-tight">
-                Properties on map
+                {nearLocationActive
+                  ? "Nearby properties on map"
+                  : "Properties on map"}
               </h2>
               <p className="mt-3 max-w-2xl text-sm leading-6 text-slate-600">
                 Click a pin to open property details.
@@ -1038,7 +1140,7 @@ export default function HomePage() {
             <PropertyMap
               points={mapPoints}
               height="560px"
-              zoom={14}
+              zoom={nearLocationActive ? 15 : 14}
               satellite
               emptyText="No mapped properties yet. Seller properties need saved latitude and longitude."
               onPointClick={(point) => {
@@ -1129,6 +1231,29 @@ function FilterIcon() {
         d="M4 6h16M7 12h10M10 18h4"
         stroke="currentColor"
         strokeWidth="2"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+}
+
+function NearIcon() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+      <path
+        d="M12 21s7-5.2 7-12a7 7 0 1 0-14 0c0 6.8 7 12 7 12Z"
+        stroke="currentColor"
+        strokeWidth="2"
+      />
+      <path
+        d="M12 11.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z"
+        stroke="currentColor"
+        strokeWidth="2"
+      />
+      <path
+        d="M12 2v3M12 19v3M2 12h3M19 12h3"
+        stroke="currentColor"
+        strokeWidth="1.8"
         strokeLinecap="round"
       />
     </svg>

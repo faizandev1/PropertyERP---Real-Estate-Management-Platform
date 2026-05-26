@@ -447,43 +447,6 @@ public class PropertyService : IPropertyService
             query = query.Where(x => x.AreaUnit == areaUnit);
         }
 
-        var totalRecords = await query.CountAsync();
-
-        var sortBy = string.IsNullOrWhiteSpace(request.SortBy)
-            ? "newest"
-            : request.SortBy.Trim().ToLower();
-
-        query = sortBy switch
-        {
-            "price_asc" => query
-                .OrderBy(x => x.Price ?? decimal.MaxValue)
-                .ThenByDescending(x => x.PublishedAt)
-                .ThenByDescending(x => x.CreatedAt),
-
-            "price_desc" => query
-                .OrderByDescending(x => x.Price ?? 0)
-                .ThenByDescending(x => x.PublishedAt)
-                .ThenByDescending(x => x.CreatedAt),
-
-            "area_asc" => query
-                .OrderBy(x => x.AreaValue)
-                .ThenByDescending(x => x.PublishedAt)
-                .ThenByDescending(x => x.CreatedAt),
-
-            "area_desc" => query
-                .OrderByDescending(x => x.AreaValue)
-                .ThenByDescending(x => x.PublishedAt)
-                .ThenByDescending(x => x.CreatedAt),
-
-            "oldest" => query
-                .OrderBy(x => x.PublishedAt)
-                .ThenBy(x => x.CreatedAt),
-
-            _ => query
-                .OrderByDescending(x => x.PublishedAt)
-                .ThenByDescending(x => x.CreatedAt)
-        };
-
         var page = request.Page <= 0 ? 1 : request.Page;
         var pageSize = request.PageSize <= 0 ? 10 : request.PageSize;
 
@@ -492,14 +455,99 @@ public class PropertyService : IPropertyService
             pageSize = 100;
         }
 
+        var hasNearLocation =
+            request.NearLatitude.HasValue &&
+            request.NearLongitude.HasValue;
+
+        List<Property> properties;
+        int totalRecords;
+
+        if (hasNearLocation)
+        {
+            var radiusKm = request.RadiusKm.HasValue && request.RadiusKm.Value > 0
+                ? request.RadiusKm.Value
+                : 5;
+
+            var nearLatitude = request.NearLatitude!.Value;
+            var nearLongitude = request.NearLongitude!.Value;
+
+            var candidates = await query
+                .Where(x => x.Latitude.HasValue && x.Longitude.HasValue)
+                .ToListAsync();
+
+            var nearbyProperties = candidates
+                .Select(property => new
+                {
+                    Property = property,
+                    DistanceKm = CalculateDistanceKm(
+                        nearLatitude,
+                        nearLongitude,
+                        property.Latitude!.Value,
+                        property.Longitude!.Value
+                    )
+                })
+                .Where(x => x.DistanceKm <= (double)radiusKm)
+                .OrderBy(x => x.DistanceKm)
+                .ThenByDescending(x => x.Property.PublishedAt)
+                .ThenByDescending(x => x.Property.CreatedAt)
+                .ToList();
+
+            totalRecords = nearbyProperties.Count;
+
+            properties = nearbyProperties
+                .Skip((page - 1) * pageSize)
+                .Take(pageSize)
+                .Select(x => x.Property)
+                .ToList();
+        }
+        else
+        {
+            totalRecords = await query.CountAsync();
+
+            var sortBy = string.IsNullOrWhiteSpace(request.SortBy)
+                ? "newest"
+                : request.SortBy.Trim().ToLower();
+
+            query = sortBy switch
+            {
+                "price_asc" or "price_low" => query
+                    .OrderBy(x => x.Price ?? decimal.MaxValue)
+                    .ThenByDescending(x => x.PublishedAt)
+                    .ThenByDescending(x => x.CreatedAt),
+
+                "price_desc" or "price_high" => query
+                    .OrderByDescending(x => x.Price ?? 0)
+                    .ThenByDescending(x => x.PublishedAt)
+                    .ThenByDescending(x => x.CreatedAt),
+
+                "area_asc" => query
+                    .OrderBy(x => x.AreaValue)
+                    .ThenByDescending(x => x.PublishedAt)
+                    .ThenByDescending(x => x.CreatedAt),
+
+                "area_desc" or "area_high" => query
+                    .OrderByDescending(x => x.AreaValue)
+                    .ThenByDescending(x => x.PublishedAt)
+                    .ThenByDescending(x => x.CreatedAt),
+
+                "oldest" => query
+                    .OrderBy(x => x.PublishedAt)
+                    .ThenBy(x => x.CreatedAt),
+
+                _ => query
+                    .OrderByDescending(x => x.PublishedAt)
+                    .ThenByDescending(x => x.CreatedAt)
+            };
+
+            properties = await query
+                .Skip((page - 1) * pageSize)
+                .Take(pageSize)
+                .ToListAsync();
+        }
+
         var totalPages = totalRecords == 0
             ? 0
             : (int)Math.Ceiling(totalRecords / (double)pageSize);
-
-        var properties = await query
-            .Skip((page - 1) * pageSize)
-            .Take(pageSize)
-            .ToListAsync();
 
         var propertyIds = properties.Select(x => x.Id).ToList();
 
@@ -524,7 +572,9 @@ public class PropertyService : IPropertyService
                 contact,
                 media,
                 true,
-                "Property loaded successfully.",
+                hasNearLocation
+                    ? "Nearby property loaded successfully."
+                    : "Property loaded successfully.",
                 includeContact
             );
         }).ToList();
@@ -532,7 +582,9 @@ public class PropertyService : IPropertyService
         return new PropertySearchResponse
         {
             Success = true,
-            Message = "Properties loaded successfully.",
+            Message = hasNearLocation
+                ? "Nearby properties loaded successfully."
+                : "Properties loaded successfully.",
             TotalRecords = totalRecords,
             Page = page,
             PageSize = pageSize,
@@ -879,6 +931,39 @@ public class PropertyService : IPropertyService
         }
 
         return null;
+    }
+
+    private static double CalculateDistanceKm(
+        decimal nearLatitude,
+        decimal nearLongitude,
+        decimal propertyLatitude,
+        decimal propertyLongitude)
+    {
+        const double earthRadiusKm = 6371;
+
+        var userLatRadians = ToRadians((double)nearLatitude);
+        var userLngRadians = ToRadians((double)nearLongitude);
+        var propertyLatRadians = ToRadians((double)propertyLatitude);
+        var propertyLngRadians = ToRadians((double)propertyLongitude);
+
+        var latitudeDifference = propertyLatRadians - userLatRadians;
+        var longitudeDifference = propertyLngRadians - userLngRadians;
+
+        var a =
+            Math.Sin(latitudeDifference / 2) * Math.Sin(latitudeDifference / 2) +
+            Math.Cos(userLatRadians) *
+            Math.Cos(propertyLatRadians) *
+            Math.Sin(longitudeDifference / 2) *
+            Math.Sin(longitudeDifference / 2);
+
+        var c = 2 * Math.Atan2(Math.Sqrt(a), Math.Sqrt(1 - a));
+
+        return earthRadiusKm * c;
+    }
+
+    private static double ToRadians(double degrees)
+    {
+        return degrees * Math.PI / 180;
     }
 
     private static void DeleteLocalFileIfExists(string fileUrl, string webRootPath)

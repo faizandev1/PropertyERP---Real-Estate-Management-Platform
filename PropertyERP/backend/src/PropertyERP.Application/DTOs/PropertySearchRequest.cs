@@ -20,6 +20,12 @@ public class PropertySearchRequest
 
     public string? AreaUnit { get; set; }
 
+    public decimal? NearLatitude { get; set; }
+
+    public decimal? NearLongitude { get; set; }
+
+    public decimal? RadiusKm { get; set; } = 5;
+
     public string? SortBy { get; set; }
 
     public int Page { get; set; } = 1;

@@ -64,7 +64,17 @@ public class SystemSettingService : ISystemSettingService
         "about_page_title",
         "about_page_content",
         "contact_page_title",
-        "contact_page_content"
+        "contact_page_content",
+
+        "image_watermark_enabled",
+        "image_watermark_type",
+        "image_watermark_text",
+        "image_watermark_position",
+        "image_watermark_opacity",
+        "image_watermark_size",
+        "image_watermark_max_width",
+        "image_watermark_max_height",
+        "image_watermark_quality"
     };
 
     public SystemSettingService(AppDbContext dbContext)
@@ -173,7 +183,7 @@ public class SystemSettingService : ISystemSettingService
     public async Task<List<SystemSettingResponse>> SeedDefaultSettingsAsync()
     {
         await UpsertInternalAsync("site_name", "Rabwah Properties", "Website name", true);
-        await UpsertInternalAsync("site_tagline", "Real estate platform", "Website short tagline", true);
+        await UpsertInternalAsync("site_tagline", "Rabwah property platform", "Website tagline", true);
         await UpsertInternalAsync("support_phone", "03001112222", "Support phone number", true);
         await UpsertInternalAsync("support_email", "support@propertyerp.com", "Support email address", true);
         await UpsertInternalAsync("support_whatsapp", "03001112222", "Support WhatsApp number", true);
@@ -182,202 +192,38 @@ public class SystemSettingService : ISystemSettingService
         await UpsertInternalAsync("default_city", "Rabwah", "Default city", true);
         await UpsertInternalAsync("maintenance_mode", "false", "Enable or disable website maintenance mode", true);
 
-        await UpsertInternalAsync(
-            "home_hero_title",
-            "Find, compare and contact property sellers faster.",
-            "Homepage hero title",
-            true
-        );
+        await UpsertInternalAsync("home_hero_title", "Find property in Rabwah", "Home hero title", true);
+        await UpsertInternalAsync("home_hero_subtitle", "Search homes, plots, shops and rental houses by area, price and property type.", "Home hero subtitle", true);
+        await UpsertInternalAsync("home_hero_background_image", "", "Home hero background image", true);
+        await UpsertInternalAsync("home_hero_overlay_color", "#020617", "Home hero overlay color", true);
+        await UpsertInternalAsync("home_hero_overlay_opacity", "32", "Home hero overlay opacity", true);
+        await UpsertInternalAsync("home_hero_text_color", "light", "Home hero text color", true);
+        await UpsertInternalAsync("home_hero_alignment", "left", "Home hero alignment", true);
+        await UpsertInternalAsync("home_hero_height", "medium", "Home hero height", true);
+        await UpsertInternalAsync("home_primary_button_text", "Search properties", "Home primary button text", true);
+        await UpsertInternalAsync("home_secondary_button_text", "List property", "Home secondary button text", true);
 
-        await UpsertInternalAsync(
-            "home_hero_subtitle",
-            "Search live properties by location, muhalla, purpose and type. Contact details unlock after login.",
-            "Homepage hero subtitle",
-            true
-        );
+        await UpsertInternalAsync("home_filter_background_opacity", "98", "Home filter background opacity", true);
+        await UpsertInternalAsync("home_filter_blur", "10", "Home filter blur", true);
+        await UpsertInternalAsync("home_filter_border_opacity", "100", "Home filter border opacity", true);
+        await UpsertInternalAsync("home_filter_shadow", "soft", "Home filter shadow", true);
+        await UpsertInternalAsync("home_filter_input_opacity", "100", "Home filter input opacity", true);
 
-        await UpsertInternalAsync(
-            "home_hero_background_image",
-            "",
-            "Homepage hero background image URL",
-            true
-        );
+        await UpsertInternalAsync("home_section_background_color", "#f8fafc", "Home section background color", true);
+        await UpsertInternalAsync("home_card_radius", "medium", "Home card radius", true);
+        await UpsertInternalAsync("home_card_shadow", "soft", "Home card shadow", true);
 
-        await UpsertInternalAsync(
-            "home_hero_overlay_color",
-            "#000000",
-            "Homepage hero overlay color",
-            true
-        );
+        await UpsertInternalAsync("home_services_title", "Property services", "Home services title", true);
+        await UpsertInternalAsync("home_services_subtitle", "Buy, rent and sell property in Rabwah.", "Home services subtitle", true);
+        await UpsertInternalAsync("home_service_1_title", "Buy property", "Home service 1 title", true);
+        await UpsertInternalAsync("home_service_1_text", "Search available houses, plots and shops in Rabwah.", "Home service 1 text", true);
+        await UpsertInternalAsync("home_service_2_title", "Rent house", "Home service 2 title", true);
+        await UpsertInternalAsync("home_service_2_text", "Find rental homes by muhalla, price and property type.", "Home service 2 text", true);
+        await UpsertInternalAsync("home_service_3_title", "Sell property", "Home service 3 title", true);
+        await UpsertInternalAsync("home_service_3_text", "Register as seller and submit your property for review.", "Home service 3 text", true);
 
-        await UpsertInternalAsync(
-            "home_hero_overlay_opacity",
-            "35",
-            "Homepage hero overlay opacity from 0 to 90",
-            true
-        );
-
-        await UpsertInternalAsync(
-            "home_hero_text_color",
-            "light",
-            "Homepage hero text color: dark or light",
-            true
-        );
-
-        await UpsertInternalAsync(
-            "home_hero_alignment",
-            "left",
-            "Homepage hero text alignment: left or center",
-            true
-        );
-
-        await UpsertInternalAsync(
-            "home_hero_height",
-            "medium",
-            "Homepage hero height: small, medium or large",
-            true
-        );
-
-        await UpsertInternalAsync(
-            "home_primary_button_text",
-            "Search properties",
-            "Homepage primary button text",
-            true
-        );
-
-        await UpsertInternalAsync(
-            "home_secondary_button_text",
-            "Dashboard",
-            "Homepage secondary button text",
-            true
-        );
-
-        await UpsertInternalAsync(
-            "home_filter_background_opacity",
-            "82",
-            "Homepage search filter background opacity from 0 to 100",
-            true
-        );
-
-        await UpsertInternalAsync(
-            "home_filter_blur",
-            "20",
-            "Homepage search filter blur amount from 0 to 40",
-            true
-        );
-
-        await UpsertInternalAsync(
-            "home_filter_border_opacity",
-            "65",
-            "Homepage search filter border opacity from 0 to 100",
-            true
-        );
-
-        await UpsertInternalAsync(
-            "home_filter_shadow",
-            "soft",
-            "Homepage search filter shadow: none, soft or strong",
-            true
-        );
-
-        await UpsertInternalAsync(
-            "home_filter_input_opacity",
-            "95",
-            "Homepage search input opacity from 0 to 100",
-            true
-        );
-
-        await UpsertInternalAsync(
-            "home_section_background_color",
-            "#f8fafc",
-            "Homepage section background color",
-            true
-        );
-
-        await UpsertInternalAsync(
-            "home_card_radius",
-            "medium",
-            "Homepage card radius: small, medium or large",
-            true
-        );
-
-        await UpsertInternalAsync(
-            "home_card_shadow",
-            "soft",
-            "Homepage card shadow: none, soft or strong",
-            true
-        );
-
-        await UpsertInternalAsync(
-            "home_services_title",
-            "Built for property teams",
-            "Homepage services section title",
-            true
-        );
-
-        await UpsertInternalAsync(
-            "home_services_subtitle",
-            "Manage sellers, listings, inquiries and approvals from one clean platform.",
-            "Homepage services section subtitle",
-            true
-        );
-
-        await UpsertInternalAsync(
-            "home_service_1_title",
-            "Verified Sellers",
-            "Service card 1 title",
-            true
-        );
-
-        await UpsertInternalAsync(
-            "home_service_1_text",
-            "Seller profiles and property listings can be reviewed before going live.",
-            "Service card 1 text",
-            true
-        );
-
-        await UpsertInternalAsync(
-            "home_service_2_title",
-            "Smart Inquiries",
-            "Service card 2 title",
-            true
-        );
-
-        await UpsertInternalAsync(
-            "home_service_2_text",
-            "Buyers can send inquiries and sellers can manage leads from the dashboard.",
-            "Service card 2 text",
-            true
-        );
-
-        await UpsertInternalAsync(
-            "home_service_3_title",
-            "Admin Control",
-            "Service card 3 title",
-            true
-        );
-
-        await UpsertInternalAsync(
-            "home_service_3_text",
-            "Approvals, reports, notifications and settings are handled in one place.",
-            "Service card 3 text",
-            true
-        );
-
-        await UpsertInternalAsync(
-            "footer_about_text",
-            "Rabwah Properties is a professional real estate platform for managing listings, sellers, buyers and property inquiries.",
-            "Footer about text",
-            true
-        );
-
-        await UpsertInternalAsync(
-            "footer_copyright_text",
-            "© 2026 Rabwah Properties. All rights reserved.",
-            "Footer copyright text",
-            true
-        );
-
+        await UpsertInternalAsync("footer_about_text", "Rabwah Properties helps buyers, sellers and tenants search property listings in one clean platform.", "Footer about text", true);
+        await UpsertInternalAsync("footer_copyright_text", "© 2026 Rabwah Properties. All rights reserved.", "Footer copyright text", true);
         await UpsertInternalAsync("footer_link_1_label", "About us", "Footer link 1 label", true);
         await UpsertInternalAsync("footer_link_1_url", "/about", "Footer link 1 URL", true);
         await UpsertInternalAsync("footer_link_2_label", "Contact", "Footer link 2 label", true);
@@ -385,23 +231,20 @@ public class SystemSettingService : ISystemSettingService
         await UpsertInternalAsync("footer_link_3_label", "Properties", "Footer link 3 label", true);
         await UpsertInternalAsync("footer_link_3_url", "/#properties", "Footer link 3 URL", true);
 
-        await UpsertInternalAsync("about_page_title", "About Rabwah Properties", "About page title", true);
-
-        await UpsertInternalAsync(
-            "about_page_content",
-            "Rabwah Properties helps property businesses manage listings, sellers, buyers, inquiries and approvals in one clean dashboard.",
-            "About page content",
-            true
-        );
-
+        await UpsertInternalAsync("about_page_title", "About us", "About page title", true);
+        await UpsertInternalAsync("about_page_content", "", "About page content", true);
         await UpsertInternalAsync("contact_page_title", "Contact us", "Contact page title", true);
+        await UpsertInternalAsync("contact_page_content", "", "Contact page content", true);
 
-        await UpsertInternalAsync(
-            "contact_page_content",
-            "Contact our team for property listing support, seller verification and buyer inquiry assistance.",
-            "Contact page content",
-            true
-        );
+        await UpsertInternalAsync("image_watermark_enabled", "true", "Enable watermark on uploaded property images", false);
+        await UpsertInternalAsync("image_watermark_type", "text", "Watermark type: text or none", false);
+        await UpsertInternalAsync("image_watermark_text", "PropertyERP", "Text shown as watermark", false);
+        await UpsertInternalAsync("image_watermark_position", "diagonal", "Watermark position", false);
+        await UpsertInternalAsync("image_watermark_opacity", "0.24", "Watermark opacity between 0.03 and 0.70", false);
+        await UpsertInternalAsync("image_watermark_size", "0.045", "Watermark size between 0.02 and 0.18", false);
+        await UpsertInternalAsync("image_watermark_max_width", "1600", "Maximum optimized image width", false);
+        await UpsertInternalAsync("image_watermark_max_height", "1600", "Maximum optimized image height", false);
+        await UpsertInternalAsync("image_watermark_quality", "82", "Optimized WebP quality", false);
 
         await _dbContext.SaveChangesAsync();
 
@@ -456,13 +299,13 @@ public class SystemSettingService : ISystemSettingService
             return "Setting value cannot be longer than 5000 characters.";
         }
 
-        if (settingKey == "maintenance_mode")
+        if (settingKey == "maintenance_mode" || settingKey == "image_watermark_enabled")
         {
             var lowerValue = cleanValue.ToLower();
 
             if (lowerValue != "true" && lowerValue != "false")
             {
-                return "Maintenance mode value must be true or false.";
+                return $"{settingKey} value must be true or false.";
             }
         }
 
@@ -471,128 +314,66 @@ public class SystemSettingService : ISystemSettingService
             return "Currency value is too long.";
         }
 
-        if (
-            settingKey == "home_hero_overlay_opacity" ||
-            settingKey == "home_filter_background_opacity" ||
-            settingKey == "home_filter_border_opacity" ||
-            settingKey == "home_filter_input_opacity"
-        )
+        if (settingKey == "image_watermark_type")
         {
-            if (!int.TryParse(cleanValue, out var opacity))
-            {
-                return $"{settingKey} must be a number.";
-            }
+            var lowerValue = cleanValue.ToLower();
 
-            if (opacity < 0 || opacity > 100)
+            if (lowerValue != "text" && lowerValue != "none")
             {
-                return $"{settingKey} must be between 0 and 100.";
+                return "Watermark type must be text or none.";
             }
         }
 
-        if (settingKey == "home_filter_blur")
+        if (settingKey == "image_watermark_position")
         {
-            if (!int.TryParse(cleanValue, out var blur))
-            {
-                return "Search filter blur must be a number.";
-            }
+            var lowerValue = cleanValue.ToLower();
 
-            if (blur < 0 || blur > 40)
+            var validPositions = new[]
             {
-                return "Search filter blur must be between 0 and 40.";
-            }
-        }
+                "center",
+                "bottom_right",
+                "bottom_left",
+                "top_right",
+                "top_left",
+                "diagonal"
+            };
 
-        if (settingKey == "home_hero_text_color")
-        {
-            var allowed = new[] { "dark", "light" };
-
-            if (!allowed.Contains(cleanValue.ToLower()))
+            if (!validPositions.Contains(lowerValue))
             {
-                return "Hero text color must be dark or light.";
+                return "Watermark position is invalid.";
             }
         }
 
-        if (settingKey == "home_hero_alignment")
+        if (settingKey == "image_watermark_opacity")
         {
-            var allowed = new[] { "left", "center" };
-
-            if (!allowed.Contains(cleanValue.ToLower()))
+            if (!decimal.TryParse(cleanValue, out var value) || value < 0.03m || value > 0.70m)
             {
-                return "Hero alignment must be left or center.";
+                return "Watermark opacity must be between 0.03 and 0.70.";
             }
         }
 
-        if (settingKey == "home_hero_height")
+        if (settingKey == "image_watermark_size")
         {
-            var allowed = new[] { "small", "medium", "large" };
-
-            if (!allowed.Contains(cleanValue.ToLower()))
+            if (!decimal.TryParse(cleanValue, out var value) || value < 0.02m || value > 0.18m)
             {
-                return "Hero height must be small, medium or large.";
+                return "Watermark size must be between 0.02 and 0.18.";
             }
         }
 
-        if (settingKey == "home_filter_shadow" || settingKey == "home_card_shadow")
+        if (settingKey == "image_watermark_max_width" || settingKey == "image_watermark_max_height")
         {
-            var allowed = new[] { "none", "soft", "strong" };
-
-            if (!allowed.Contains(cleanValue.ToLower()))
+            if (!int.TryParse(cleanValue, out var value) || value < 400 || value > 4000)
             {
-                return $"{settingKey} must be none, soft or strong.";
+                return "Image max width/height must be between 400 and 4000.";
             }
         }
 
-        if (settingKey == "home_card_radius")
+        if (settingKey == "image_watermark_quality")
         {
-            var allowed = new[] { "small", "medium", "large" };
-
-            if (!allowed.Contains(cleanValue.ToLower()))
+            if (!int.TryParse(cleanValue, out var value) || value < 55 || value > 95)
             {
-                return "Card radius must be small, medium or large.";
+                return "Image quality must be between 55 and 95.";
             }
-        }
-
-        if (
-            settingKey == "home_hero_overlay_color" ||
-            settingKey == "home_section_background_color"
-        )
-        {
-            if (!string.IsNullOrWhiteSpace(cleanValue) && !cleanValue.StartsWith("#"))
-            {
-                return $"{settingKey} must be a hex color like #ffffff.";
-            }
-        }
-
-        if (
-            settingKey.EndsWith("_url") &&
-            !string.IsNullOrWhiteSpace(cleanValue) &&
-            !cleanValue.StartsWith("/") &&
-            !cleanValue.StartsWith("http://") &&
-            !cleanValue.StartsWith("https://") &&
-            !cleanValue.StartsWith("#")
-        )
-        {
-            return "URL must start with /, #, http:// or https://.";
-        }
-
-        if (
-            settingKey == "home_hero_background_image" &&
-            !string.IsNullOrWhiteSpace(cleanValue) &&
-            !cleanValue.StartsWith("/") &&
-            !cleanValue.StartsWith("http://") &&
-            !cleanValue.StartsWith("https://")
-        )
-        {
-            return "Hero background image must start with /, http:// or https://.";
-        }
-
-        if (
-            settingKey == "support_email" &&
-            !string.IsNullOrWhiteSpace(cleanValue) &&
-            !cleanValue.Contains("@")
-        )
-        {
-            return "Support email is not valid.";
         }
 
         return null;

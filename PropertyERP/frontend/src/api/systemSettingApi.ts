@@ -57,7 +57,9 @@ function normalizeSetting(item: any): SystemSettingItem {
 
 function normalizeSettingsResponse(data: any): SystemSettingItem[] {
   if (Array.isArray(data)) {
-    return data.map(normalizeSetting).filter((item: SystemSettingItem) => item.settingKey);
+    return data
+      .map(normalizeSetting)
+      .filter((item: SystemSettingItem) => item.settingKey);
   }
 
   if (Array.isArray(data?.items)) {
@@ -82,22 +84,6 @@ function normalizeSettingsResponse(data: any): SystemSettingItem[] {
     return [normalizeSetting(data)].filter(
       (item: SystemSettingItem) => item.settingKey
     );
-  }
-
-  if (data && typeof data === "object") {
-    return Object.entries(data)
-      .map(([key, value]) => ({
-        settingId: key,
-        id: key,
-        settingKey: key,
-        settingValue: value !== null && value !== undefined ? String(value) : "",
-        description: "",
-        isPublic: true,
-        groupName: "General",
-        inputType: "text",
-        sortOrder: 0,
-      }))
-      .filter((item: SystemSettingItem) => item.settingKey);
   }
 
   return [];
@@ -137,136 +123,56 @@ export function settingsArrayToMap(items: SystemSettingItem[]) {
 }
 
 export const getPublicSystemSettings = async (): Promise<SystemSettingItem[]> => {
-  const endpoints = [
-    "/api/SystemSetting/public",
-    "/api/SystemSetting/public-settings",
-    "/api/SystemSetting",
-  ];
-
-  let lastError: any = null;
-
-  for (const endpoint of endpoints) {
-    try {
-      const response = await apiClient.get(endpoint);
-      return normalizeSettingsResponse(response.data);
-    } catch (error: any) {
-      lastError = error;
-
-      if (error?.response?.status !== 404) {
-        throw error;
-      }
-    }
-  }
-
-  throw lastError;
+  const response = await apiClient.get("/api/SystemSetting/public");
+  return normalizeSettingsResponse(response.data);
 };
 
 export const getAdminSystemSettings = async (): Promise<SystemSettingItem[]> => {
-  const endpoints = [
-    "/api/SystemSetting/admin",
-    "/api/SystemSetting/all",
-    "/api/SystemSetting",
-  ];
-
-  let lastError: any = null;
-
-  for (const endpoint of endpoints) {
-    try {
-      const response = await apiClient.get(endpoint);
-      return normalizeSettingsResponse(response.data);
-    } catch (error: any) {
-      lastError = error;
-
-      if (error?.response?.status !== 404) {
-        throw error;
-      }
-    }
-  }
-
-  throw lastError;
+  const response = await apiClient.get("/api/SystemSetting/admin/all");
+  return normalizeSettingsResponse(response.data);
 };
 
 export const seedDefaultSystemSettings = async (): Promise<SystemSettingItem[]> => {
-  const endpoints = [
-    "/api/SystemSetting/seed-defaults",
-    "/api/SystemSetting/seed",
-    "/api/SystemSetting/defaults",
-  ];
-
-  let lastError: any = null;
-
-  for (const endpoint of endpoints) {
-    try {
-      const response = await apiClient.post(endpoint, {});
-      const items = normalizeSettingsResponse(response.data);
-
-      if (items.length > 0) {
-        return items;
-      }
-
-      return await getAdminSystemSettings();
-    } catch (error: any) {
-      lastError = error;
-
-      if (error?.response?.status !== 404) {
-        throw error;
-      }
-    }
-  }
-
-  throw lastError;
-};
-
-export const saveSystemSettings = async (
-  data: SystemSettingSaveRequest
-): Promise<SystemSettingSaveResponse> => {
-  const endpoints = [
-    "/api/SystemSetting/save",
-    "/api/SystemSetting/bulk-save",
-    "/api/SystemSetting",
-  ];
-
-  let lastError: any = null;
-
-  for (const endpoint of endpoints) {
-    try {
-      const response = await apiClient.post(endpoint, data);
-      return normalizeSaveResponse(response.data);
-    } catch (error: any) {
-      lastError = error;
-
-      if (error?.response?.status !== 404) {
-        throw error;
-      }
-    }
-  }
-
-  throw lastError;
+  const response = await apiClient.post("/api/SystemSetting/admin/seed-defaults", {});
+  return normalizeSettingsResponse(response.data);
 };
 
 export const upsertSystemSetting = async (
   data: SystemSettingSaveItem
 ): Promise<SystemSettingSaveResponse> => {
-  const endpoints = [
-    "/api/SystemSetting/upsert",
-    "/api/SystemSetting/save-one",
-    "/api/SystemSetting",
-  ];
+  const response = await apiClient.post("/api/SystemSetting/admin/upsert", {
+    settingKey: data.settingKey,
+    settingValue: data.settingValue ?? "",
+    description: data.description || null,
+    isPublic: data.isPublic ?? true,
+  });
 
-  for (const endpoint of endpoints) {
-    try {
-      const response = await apiClient.post(endpoint, data);
-      return normalizeSaveResponse(response.data);
-    } catch (error: any) {
-      if (error?.response?.status !== 404 && error?.response?.status !== 405) {
-        throw error;
-      }
+  return normalizeSaveResponse(response.data);
+};
+
+export const saveSystemSettings = async (
+  data: SystemSettingSaveRequest
+): Promise<SystemSettingSaveResponse> => {
+  const items: SystemSettingItem[] = [];
+
+  for (const item of data.settings) {
+    const response = await upsertSystemSetting(item);
+
+    if (!response.success) {
+      return response;
+    }
+
+    if (response.item) {
+      items.push(response.item);
     }
   }
 
-  return saveSystemSettings({
-    settings: [data],
-  });
+  return {
+    success: true,
+    message: "Settings saved.",
+    items,
+    item: items[0],
+  };
 };
 
 export const updateSystemSetting = async (

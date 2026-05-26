@@ -64,6 +64,10 @@ export type PropertySearchRequest = {
   maxPrice?: number;
   minArea?: number;
   maxArea?: number;
+  areaUnit?: string;
+  nearLatitude?: number;
+  nearLongitude?: number;
+  radiusKm?: number;
   sortBy?: string;
   page?: number;
   pageSize?: number;
@@ -79,6 +83,16 @@ function normalizeListingType(value?: string) {
   return cleanValue;
 }
 
+function toBackendListingType(value?: string) {
+  const cleanValue = (value || "").toLowerCase().trim();
+
+  if (cleanValue === "sale") return "sell";
+  if (cleanValue === "sell") return "sell";
+  if (cleanValue === "rent") return "rent";
+
+  return cleanValue || null;
+}
+
 function normalizeNumber(value: unknown): number | undefined {
   if (value === null || value === undefined || value === "") return undefined;
 
@@ -90,6 +104,10 @@ function normalizePropertyItem(item: any): PropertyItem {
   return {
     ...item,
     listingType: normalizeListingType(item?.listingType),
+    latitude: normalizeNumber(item?.latitude),
+    longitude: normalizeNumber(item?.longitude),
+    price: normalizeNumber(item?.price),
+    areaValue: normalizeNumber(item?.areaValue) || 0,
     bedrooms: normalizeNumber(item?.bedrooms) || 0,
     washrooms: normalizeNumber(item?.washrooms) || 0,
     kitchens: normalizeNumber(item?.kitchens) || 0,
@@ -145,7 +163,7 @@ export const searchLiveProperties = async (
       page: filters.page || 1,
       pageSize: filters.pageSize || 12,
       sortBy: filters.sortBy || "newest",
-      listingType: filters.listingType || null,
+      listingType: toBackendListingType(filters.listingType),
       propertyType: filters.propertyType || null,
       muhalla: filters.muhalla || null,
       city: filters.city || null,
@@ -153,6 +171,10 @@ export const searchLiveProperties = async (
       maxPrice: filters.maxPrice || null,
       minArea: filters.minArea || null,
       maxArea: filters.maxArea || null,
+      areaUnit: filters.areaUnit || null,
+      nearLatitude: filters.nearLatitude || null,
+      nearLongitude: filters.nearLongitude || null,
+      radiusKm: filters.radiusKm || null,
     }
   );
 
@@ -164,6 +186,27 @@ export const getLiveProperties = async (): Promise<PropertySearchResponse> => {
     page: 1,
     pageSize: 12,
     sortBy: "newest",
+  });
+};
+
+export const getNearbyLiveProperties = async (data: {
+  latitude: number;
+  longitude: number;
+  radiusKm?: number;
+  listingType?: string;
+  propertyType?: string;
+  page?: number;
+  pageSize?: number;
+}): Promise<PropertySearchResponse> => {
+  return searchLiveProperties({
+    nearLatitude: data.latitude,
+    nearLongitude: data.longitude,
+    radiusKm: data.radiusKm || 5,
+    listingType: data.listingType,
+    propertyType: data.propertyType,
+    page: data.page || 1,
+    pageSize: data.pageSize || 12,
+    sortBy: "nearest",
   });
 };
 

@@ -3,7 +3,9 @@ import { Navigate, Route, Routes } from "react-router-dom";
 import HomePage from "./pages/public/HomePage";
 import PropertyDetailPage from "./pages/public/PropertyDetailPage";
 import LoginPage from "./pages/auth/LoginPage";
+import RegisterPage from "./pages/auth/RegisterPage";
 import AdminDashboardPage from "./pages/admin/AdminDashboardPage";
+import AdminSettingsPage from "./pages/admin/AdminSettingsPage";
 import SellerDashboardPage from "./pages/seller/SellerDashboardPage";
 import SellerPropertiesPage from "./pages/seller/SellerPropertiesPage";
 import SellerCreatePropertyPage from "./pages/seller/SellerCreatePropertyPage";
@@ -58,7 +60,7 @@ export default function App() {
       <Route path="/" element={<HomePage />} />
       <Route path="/properties/:propertyId" element={<PropertyDetailPage />} />
       <Route path="/login" element={<LoginPage />} />
-      <Route path="/register" element={<LoginPage />} />
+      <Route path="/register" element={<RegisterPage />} />
 
       <Route
         path="/notifications"
@@ -79,10 +81,19 @@ export default function App() {
       />
 
       <Route
-        path="/admin/settings"
+        path="/admin/properties"
         element={
           <ProtectedRoute allowedRole="admin">
             <AdminDashboardPage />
+          </ProtectedRoute>
+        }
+      />
+
+      <Route
+        path="/admin/settings"
+        element={
+          <ProtectedRoute allowedRole="admin">
+            <AdminSettingsPage />
           </ProtectedRoute>
         }
       />

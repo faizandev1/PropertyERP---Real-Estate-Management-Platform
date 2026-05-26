@@ -25,7 +25,8 @@ type SettingSection =
   | "Homepage Style"
   | "Services"
   | "Footer"
-  | "Pages";
+  | "Pages"
+  | "Watermark";
 
 type SettingFieldType =
   | "text"
@@ -57,6 +58,7 @@ const sections: SettingSection[] = [
   "Services",
   "Footer",
   "Pages",
+  "Watermark",
 ];
 
 const settingFields: SettingFormItem[] = [
@@ -491,6 +493,102 @@ const settingFields: SettingFormItem[] = [
     section: "Pages",
     isPublic: true,
   },
+
+  {
+    key: "image_watermark_enabled",
+    label: "Watermark enabled",
+    helper: "Turn watermark protection on or off for newly uploaded property images.",
+    type: "select",
+    section: "Watermark",
+    isPublic: false,
+    options: [
+      { label: "Enabled", value: "true" },
+      { label: "Disabled", value: "false" },
+    ],
+  },
+  {
+    key: "image_watermark_type",
+    label: "Watermark type",
+    helper: "Use text watermark or no watermark. Image/logo watermark can be added later.",
+    type: "select",
+    section: "Watermark",
+    isPublic: false,
+    options: [
+      { label: "Text watermark", value: "text" },
+      { label: "No watermark", value: "none" },
+    ],
+  },
+  {
+    key: "image_watermark_text",
+    label: "Watermark text",
+    helper: "Text shown on every new uploaded property image.",
+    type: "text",
+    section: "Watermark",
+    isPublic: false,
+    placeholder: "PropertyERP",
+  },
+  {
+    key: "image_watermark_position",
+    label: "Watermark position",
+    helper: "Where the watermark appears on property images.",
+    type: "select",
+    section: "Watermark",
+    isPublic: false,
+    options: [
+      { label: "Diagonal repeated", value: "diagonal" },
+      { label: "Center", value: "center" },
+      { label: "Bottom right", value: "bottom_right" },
+      { label: "Bottom left", value: "bottom_left" },
+      { label: "Top right", value: "top_right" },
+      { label: "Top left", value: "top_left" },
+    ],
+  },
+  {
+    key: "image_watermark_opacity",
+    label: "Watermark opacity",
+    helper: "Use a decimal value from 0.03 to 0.70. Recommended: 0.20 to 0.30.",
+    type: "text",
+    section: "Watermark",
+    isPublic: false,
+    placeholder: "0.24",
+  },
+  {
+    key: "image_watermark_size",
+    label: "Watermark size",
+    helper: "Use a decimal value from 0.02 to 0.18. Recommended: 0.045.",
+    type: "text",
+    section: "Watermark",
+    isPublic: false,
+    placeholder: "0.045",
+  },
+  {
+    key: "image_watermark_max_width",
+    label: "Max image width",
+    helper: "Uploaded images wider than this will be resized. Recommended: 1600.",
+    type: "text",
+    section: "Watermark",
+    isPublic: false,
+    placeholder: "1600",
+  },
+  {
+    key: "image_watermark_max_height",
+    label: "Max image height",
+    helper: "Uploaded images taller than this will be resized. Recommended: 1600.",
+    type: "text",
+    section: "Watermark",
+    isPublic: false,
+    placeholder: "1600",
+  },
+  {
+    key: "image_watermark_quality",
+    label: "Image quality",
+    helper: "Final WebP quality from 55 to 95. Recommended: 82.",
+    type: "text",
+    section: "Watermark",
+    isPublic: false,
+    placeholder: "82",
+  },
+
   {
     key: "contact_page_content",
     label: "Contact page content",
@@ -750,7 +848,7 @@ export default function AdminSettingsPage() {
   return (
     <DashboardLayout
       title="Website Settings"
-      subtitle="Manage homepage, design, footer, about and contact content."
+      subtitle="Manage homepage, design, footer, about, contact and image watermark settings."
     >
       <div className="space-y-5">
         <section className="sticky top-[88px] z-30 rounded-2xl border border-slate-200 bg-white/95 p-4 shadow-sm backdrop-blur">
@@ -773,8 +871,7 @@ export default function AdminSettingsPage() {
               </div>
 
               <p className="mt-1 text-sm text-slate-500">
-                Adjust text, image, transparency, blur, shadow and public
-                content from one place.
+                Adjust text, images, transparency, blur, shadow, public content and watermark protection from one place.
               </p>
             </div>
 
